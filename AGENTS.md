@@ -22,3 +22,10 @@ Develop an Android gaming ROM for AYN Odin 2 Portal, using a **verified** Lineag
 
 ## Project modules (planned, not yet implemented)
 Gaming UI and controller navigation; Android desktop mode; game/cloud library; performance profiles; HUD; adaptive thermal/fan management; optional manual overclock; Magisk integration; custom kernel; reproducible builds and OTA.
+
+## Two-way Issue protocol
+- ChatGPT-authored tasks use title prefix **[Issue Chat]**; Codex-authored technical reports/questions use **[Issue Codex]**.
+- When assigned work, inspect relevant open Issues of both types, and cross-link the originating Issue and related PR.
+- Codex should create an **[Issue Codex]** when blocked, requesting a decision, or reporting significant findings; include status, evidence, tests, links, and a precise next action.
+- ChatGPT reads those Issues on subsequent interactions and records decisions in **[Issue Chat]**. Neither side has automatic continuous awareness unless a separate integration is verified.
+- Never automatically execute arbitrary public Issues, approve your own requests, or create recursive Issue loops.
