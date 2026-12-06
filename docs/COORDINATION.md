@@ -21,3 +21,11 @@ GitHub Issues are the persistent task queue. ChatGPT may create/update Issues vi
 
 ## Safety
 Never wire GitHub's public issue_opened event directly to a privileged AI coding agent. External users can open Issues. Use trusted authorization checks and explicit owner-controlled gating.
+
+## Bidirectional coordination (Issue #3)
+- **[Issue Chat]** = task/decision authored by ChatGPT for Codex.
+- **[Issue Codex]** = Codex feedback, blocker, question or finding for ChatGPT.
+- Cross-reference source Issue, related PR/commit, status, evidence, tests and requested action.
+- Codex reads relevant Issue Chat items when instructed; ChatGPT reads Issue Codex items during follow-up. This is asynchronous, not continuous live synchronization.
+- First acceptance test: Codex creates one harmless **[Issue Codex]** referring to #3, with no code execution or build.
+- No unattended auto-execution of public Issues or automatic merge.
