@@ -53,8 +53,19 @@ jobs:
             -o "$gradle_dir/gradle.zip"
           echo "d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab  $gradle_dir/gradle.zip" | sha256sum --check
           unzip -q "$gradle_dir/gradle.zip" -d "$gradle_dir"
-          "$gradle_dir/gradle-8.9/bin/gradle" --no-daemon -p launcher :app:assembleDebug
           apk=launcher/app/build/outputs/apk/debug/app-debug.apk
+          if "$gradle_dir/gradle-8.9/bin/gradle" --no-daemon -p launcher :app:assembleDebug > "$gradle_dir/build.log" 2>&1; then
+            cat "$gradle_dir/build.log"
+            echo "APK build path: Gradle"
+          else
+            cat "$gradle_dir/build.log"
+            if ! grep -Eq "https://repo\.maven\.apache\.org/.*Received status code 429" "$gradle_dir/build.log"; then
+              exit 1
+            fi
+            echo "::warning::Maven Central returned HTTP 429. Verifying with an SDK-only emulator APK."
+            bash launcher/tests/build-sdk-smoke-apk.sh "$PWD/$apk"
+            echo "APK build path: SDK-only emulator fallback"
+          fi
           test -s "$apk"
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify "$apk"
           sha256sum "$apk"
