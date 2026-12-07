@@ -1,0 +1,28 @@
+name: Windows Odin preflight tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/windows/**'
+      - '.github/workflows/windows-preflight.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-preflight-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Test Windows PowerShell with simulated USB responses
+        shell: pwsh
+        run: ./scripts/windows/test-odin-preflight.ps1
