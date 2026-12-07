@@ -77,7 +77,7 @@ headings = [node.get("text") for node in nodes if node.get("class") == "android.
 section_visible = expected in headings or (
     expected == "Giochi"
     and expected_focus != expected
-    and "Premi giù per scegliere un gioco installato." in headings
+    and "Premi giù per scegliere un gioco. Premi Y per fissarlo o rimuoverlo dai preferiti." in headings
 )
 if focused != [expected_focus] or not section_visible:
     raise SystemExit(f"Expected focus {expected_focus!r} and heading {expected!r}; got {focused!r}, {headings!r}")
@@ -196,3 +196,24 @@ assert_screen Giochi 1
 assert_screen Giochi 1 'Altro gioco'
 "${adb[@]}" shell input keyevent KEYCODE_DPAD_UP
 assert_screen Giochi 1
+
+# Pin the second game and confirm it moves first while keeping controller focus.
+install_fixture dev.odindeck.testgame 'Gioco di prova' game
+"${adb[@]}" shell input keyevent KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN
+assert_screen Giochi 1 'Gioco di prova'
+"${adb[@]}" shell input keyevent KEYCODE_BUTTON_Y
+assert_screen Giochi 1 '★ Gioco di prova'
+"${adb[@]}" shell input keyevent KEYCODE_DPAD_UP
+assert_screen Giochi 1
+"${adb[@]}" shell am force-stop dev.odindeck.launcher
+"${adb[@]}" shell am start -W -n dev.odindeck.launcher/.LauncherActivity
+assert_screen Home 1
+"${adb[@]}" shell input keyevent KEYCODE_DPAD_RIGHT KEYCODE_DPAD_DOWN
+assert_screen Giochi 1 '★ Gioco di prova'
+"${adb[@]}" uninstall dev.odindeck.testgame
+assert_screen Giochi 1
+install_fixture dev.odindeck.testgame 'Gioco di prova' game
+"${adb[@]}" shell input keyevent KEYCODE_DPAD_DOWN
+assert_screen Giochi 1 'Altro gioco'
+"${adb[@]}" shell input keyevent KEYCODE_DPAD_DOWN
+assert_screen Giochi 1 'Gioco di prova'

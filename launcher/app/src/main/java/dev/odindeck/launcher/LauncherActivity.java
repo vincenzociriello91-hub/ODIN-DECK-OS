@@ -29,6 +29,7 @@ import java.util.LinkedHashMap;
 
 public final class LauncherActivity extends Activity {
     private static final String SECTION_KEY = "section";
+    private static final String FAVORITE_KEY = "favorite_game";
     private static final String GAME_KEY = "focused_game";
     private static final int BACKGROUND = Color.rgb(19, 24, 27);
     private static final int SURFACE = Color.rgb(32, 40, 45);
@@ -50,7 +51,8 @@ public final class LauncherActivity extends Activity {
     private final BroadcastReceiver packageChanges = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            if (current == Sections.GAMES) {
+            if (current == Sections.GAMES && !(Intent.ACTION_PACKAGE_REMOVED.equals(intent.getAction())
+                    && intent.getBooleanExtra(Intent.EXTRA_REPLACING, false))) {
                 refreshGamesKeepingFocus();
             }
         }
@@ -255,34 +257,57 @@ public final class LauncherActivity extends Activity {
             byComponent.putIfAbsent(component, new Game(component,
                     label == null || label.length() == 0 ? activity.packageName : label.toString()));
         }
+        var preferences = getPreferences(MODE_PRIVATE);
+        var favorite = ComponentName.unflattenFromString(preferences.getString(FAVORITE_KEY, ""));
+        if (favorite != null && !byComponent.containsKey(favorite)) {
+            preferences.edit().remove(FAVORITE_KEY).apply();
+        }
         var games = new ArrayList<>(byComponent.values());
-        games.sort(Comparator.comparing(Game::label, Collator.getInstance())
+        games.sort(Comparator.<Game, Boolean>comparing(game -> !game.component().equals(favorite))
+                .thenComparing(Game::label, Collator.getInstance())
                 .thenComparing(game -> game.component().flattenToString()));
         gameList.removeAllViews();
         gameList.setVisibility(View.VISIBLE);
         body.setText(games.isEmpty() ? R.string.games_body : R.string.games_hint);
         for (Game game : games) {
             var button = new Button(this);
-            button.setText(game.label());
+            boolean pinned = game.component().equals(favorite);
+            button.setText(pinned ? getString(R.string.favorite_game, game.label()) : game.label());
             button.setAllCaps(false);
             button.setFocusableInTouchMode(true);
             button.setTag(game.component().flattenToString());
             button.setOnFocusChangeListener((view, focus) -> style(button, focus));
             button.setOnClickListener(view -> launchGame(game));
-            if (gameList.getChildCount() == 0) {
-                button.setOnKeyListener((view, key, event) -> {
-                    if (key != KeyEvent.KEYCODE_DPAD_UP) {
-                        return false;
-                    }
-                    if (event.getAction() == KeyEvent.ACTION_DOWN) {
-                        tabs[Sections.GAMES.ordinal()].requestFocus();
+            boolean first = gameList.getChildCount() == 0;
+            button.setOnKeyListener((view, key, event) -> {
+                if (key == KeyEvent.KEYCODE_BUTTON_Y) {
+                    if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                        setFavorite(game, pinned);
                     }
                     return true;
-                });
-            }
+                }
+                if (!first || key != KeyEvent.KEYCODE_DPAD_UP) {
+                    return false;
+                }
+                if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                    tabs[Sections.GAMES.ordinal()].requestFocus();
+                }
+                return true;
+            });
             style(button, false);
             gameList.addView(button, new LinearLayout.LayoutParams(-1, -2));
         }
+    }
+
+    private void setFavorite(Game game, boolean pinned) {
+        var editor = getPreferences(MODE_PRIVATE).edit();
+        if (pinned) {
+            editor.remove(FAVORITE_KEY);
+        } else {
+            editor.putString(FAVORITE_KEY, game.component().flattenToString());
+        }
+        editor.apply();
+        refreshGamesKeepingFocus();
     }
 
     private void launchGame(Game game) {
