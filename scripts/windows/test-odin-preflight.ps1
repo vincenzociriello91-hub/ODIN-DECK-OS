@@ -52,3 +52,6 @@ exit /b 99
     Remove-Item Env:ODIN_TEST_MODEL, Env:ODIN_TEST_TRANSPORT -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath $directory -Recurse -Force
 }
+
+# The final negative test intentionally leaves the child process exit code at 1.
+exit 0
