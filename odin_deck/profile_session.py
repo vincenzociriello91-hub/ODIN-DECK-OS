@@ -53,3 +53,34 @@ def start_profile(
         if current.get(key) != value
     )
     return {**current, **requested}, ProfileSession(changes)
+
+
+class ProfileStack:
+    """Serializes nested sessions: only the most recent session can close.
+
+    This is an in-memory prototype; external writers still require ownership
+    tracking in the eventual Android implementation.
+    """
+
+    def __init__(self, initial: Mapping[str, str]):
+        self._current = dict(initial)
+        self._sessions: list[ProfileSession] = []
+
+    @property
+    def preferences(self) -> dict[str, str]:
+        """Return a copy so callers cannot mutate stack state accidentally."""
+        return dict(self._current)
+
+    def start(self, profile: Mapping[str, str]) -> ProfileSession:
+        updated, session = start_profile(self._current, profile)
+        self._current = updated
+        self._sessions.append(session)
+        return session
+
+    def restore(self, session: ProfileSession) -> dict[str, str]:
+        """Close a session once, in LIFO order; reject stale/foreign sessions."""
+        if not self._sessions or self._sessions[-1] is not session:
+            raise ValueError("Profile sessions must be restored in LIFO order")
+        self._current = session.restore(self._current)
+        self._sessions.pop()
+        return self.preferences
