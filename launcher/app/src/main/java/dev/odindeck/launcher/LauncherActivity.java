@@ -44,7 +44,7 @@ public final class LauncherActivity extends Activity {
     private LinearLayout gameList;
     private String returnGame;
     private final Runnable recheckGames = () -> {
-        if (hasWindowFocus() && current == Sections.GAMES) {
+        if (current == Sections.GAMES) {
             refreshGamesKeepingFocus();
         }
     };
@@ -178,8 +178,9 @@ public final class LauncherActivity extends Activity {
         }
         gameList.removeCallbacks(recheckGames);
         if (hasFocus && current == Sections.GAMES) {
-            // Uninstall can uncover this window before the package list is updated.
+            // The window can return before PackageManager drops an uninstalled game.
             gameList.postDelayed(recheckGames, 750);
+            gameList.postDelayed(recheckGames, 3000);
         }
     }
 

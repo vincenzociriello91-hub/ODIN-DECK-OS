@@ -85,6 +85,11 @@ print(f"Verified Android focus {expected_focus} and section {expected}")
 PY
 }
 
+# Focus can return ahead of the asynchronous package-removal notification.
+wait_for_games_tab() {
+    assert_screen Giochi 1 || assert_screen Giochi 1 || assert_screen Giochi 1
+}
+
 assert_screen Home
 "${adb[@]}" shell input keyevent KEYCODE_DPAD_LEFT
 assert_screen Home
@@ -191,7 +196,7 @@ if "${adb[@]}" shell pm path dev.odindeck.testgame | grep -q '^package:'; then
     echo 'Fixture package is still installed after uninstall' >&2
     exit 1
 fi
-assert_screen Giochi 1
+wait_for_games_tab
 "${adb[@]}" shell input keyevent KEYCODE_DPAD_DOWN
 assert_screen Giochi 1 'Altro gioco'
 "${adb[@]}" shell input keyevent KEYCODE_DPAD_UP
@@ -211,7 +216,7 @@ assert_screen Home 1
 "${adb[@]}" shell input keyevent KEYCODE_DPAD_RIGHT KEYCODE_DPAD_DOWN
 assert_screen Giochi 1 '★ Gioco di prova'
 "${adb[@]}" uninstall dev.odindeck.testgame
-assert_screen Giochi 1
+wait_for_games_tab
 install_fixture dev.odindeck.testgame 'Gioco di prova' game
 "${adb[@]}" shell input keyevent KEYCODE_DPAD_DOWN
 assert_screen Giochi 1 'Altro gioco'
