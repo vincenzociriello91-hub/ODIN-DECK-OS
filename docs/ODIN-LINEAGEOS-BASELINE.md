@@ -104,3 +104,28 @@ Misurare separatamente build a freddo e incrementali. L'eventuale OTA
 incrementale richiede una build sorgente esatta, immagini firmate compatibili
 e prove di aggiornamento e recupero. Nessun aggiornamento automatico della
 console è previsto da questo controllo.
+
+## Firma della futura release ODIN-DECK-OS
+
+La verifica dell'OTA LineageOS autentica il pacchetto upstream. Per la
+release ODIN-DECK-OS occorrono chiavi del progetto e prove distinte per
+firma del pacchetto, verifica del payload A/B e catena di avvio AVB.
+
+Il [BoardConfig comune fissato](https://github.com/LineageOS/android_device_ayn_qcs8550-common/blob/9223cd806601dba561e34294c4828bc7fc5e59da/BoardConfigCommon.mk#L192)
+usa una chiave AVB di test come fallback per le immagini concatenate e
+passa `--flags 3` a vbmeta quando `WITH_AVB` è diverso da `true`.
+Impostare una chiave personalizzata e verificare i flag delle immagini
+prodotte sono quindi controlli distinti. Il tree assegna indici di
+rollback separati per boot, recovery e vbmeta_system, derivati dalla data
+della patch di sicurezza. La configurazione effettiva della release e
+il comportamento del bootloader vanno verificati sulle immagini e con
+prove autorizzate.
+
+Per la prima release, conservare nel rapporto SHA-256, impronte delle
+chiavi pubbliche, metadati AVB delle immagini, manifest risolto e
+risultati a partire dalla versione effettivamente installata. Conservare
+le chiavi private fuori da repository, artifact e log. Verificare che
+l'aggiornamento fra due build firmate dal progetto funzioni e provare
+separatamente il percorso di recupero. La transizione da LineageOS
+ufficiale o dal sistema AYN richiede una procedura verificata per
+quella sorgente prima di essere annunciata come aggiornamento.
