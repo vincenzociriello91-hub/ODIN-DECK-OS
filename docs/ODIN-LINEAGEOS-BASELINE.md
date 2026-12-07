@@ -16,10 +16,37 @@ del kernel e i moduli QCS8550. Il commit del solo kernel è insufficiente per
 identificare la piattaforma. Per i dettagli del dispositivo vedere
 l'[audit](ODIN2PORTAL-AUDIT.md).
 
-Il CI ha letto i metadati e i manifest. Non ha scaricato gli ZIP, ricalcolato
-i digest dei pacchetti o verificato le firme. La selezione è per sviluppo.
-Installazione, root, OTA e recupero richiedono validazione separata sul
-pacchetto esatto e sul firmware compatibile.
+Il [CI di firma](https://github.com/vincenzociriello91-hub/ODIN-DECK-OS/actions/runs/47812145634)
+ha verificato SHA-256 e firma LineageOS dello ZIP del 7 dicembre. Un
+[secondo CI](https://github.com/vincenzociriello91-hub/ODIN-DECK-OS/actions/runs/47815287726)
+ha verificato gli hash di boot, dtbo, recovery, vbmeta e vendor_boot.
+Installazione, root, OTA e recupero richiedono validazione separata.
+
+## Riproducibilità delle sorgenti
+
+Il [CI del catalogo del 7 dicembre](https://github.com/vincenzociriello91-hub/ODIN-DECK-OS/actions/runs/47812145513)
+ha risolto queste sette revisioni dal manifest pubblicato.
+
+| Repository LineageOS | Revisione |
+| --- | --- |
+| `android_device_ayn_odin2portal` | [`52bc3d2fb89c0cac6c5b6aff1e2c858f1a47f461`](https://github.com/LineageOS/android_device_ayn_odin2portal/commit/52bc3d2fb89c0cac6c5b6aff1e2c858f1a47f461) |
+| `android_device_ayn_qcs8550-common` | [`9223cd806601dba561e34294c4828bc7fc5e59da`](https://github.com/LineageOS/android_device_ayn_qcs8550-common/commit/9223cd806601dba561e34294c4828bc7fc5e59da) |
+| `android_hardware_ayn` | [`3f7b4c74220056a0a203978e02447cb9bb975f30`](https://github.com/LineageOS/android_hardware_ayn/commit/3f7b4c74220056a0a203978e02447cb9bb975f30) |
+| `android_kernel_ayn_qcs8550` | [`5646ff2f4a184a5c45e6f57d35668323efa608e3`](https://github.com/LineageOS/android_kernel_ayn_qcs8550/commit/5646ff2f4a184a5c45e6f57d35668323efa608e3) |
+| `android_kernel_ayn_qcs8550-devicetrees` | [`e6b822df79b5ac99cc669bdcea28ee03a5301eb2`](https://github.com/LineageOS/android_kernel_ayn_qcs8550-devicetrees/commit/e6b822df79b5ac99cc669bdcea28ee03a5301eb2) |
+| `android_kernel_ayn_qcs8550-modules` | [`263cce3b46f6acf59762584272c9346b6aa75cd5`](https://github.com/LineageOS/android_kernel_ayn_qcs8550-modules/commit/263cce3b46f6acf59762584272c9346b6aa75cd5) |
+| `android_kernel_ayn_common-modules` | [`1a6f0aa5a52734d0a80e1b10766363396c24f433`](https://github.com/LineageOS/android_kernel_ayn_common-modules/commit/1a6f0aa5a52734d0a80e1b10766363396c24f433) |
+
+Il device tree richiede i makefile generati sotto `vendor/ayn/odin2portal`.
+Il tree comune richiede `vendor/ayn/qcs8550-common`. Entrambi i tree fissati
+contengono `extract-files.py` e `proprietary-files.txt`. Riferimenti:
+[device.mk](https://github.com/LineageOS/android_device_ayn_odin2portal/blob/52bc3d2fb89c0cac6c5b6aff1e2c858f1a47f461/device.mk),
+[common.mk](https://github.com/LineageOS/android_device_ayn_qcs8550-common/blob/9223cd806601dba561e34294c4828bc7fc5e59da/common.mk).
+
+Per dichiarare riproducibile la build servono l'intero manifest risolto,
+la provenienza dei file vendor e la verifica dell'estrazione con le liste
+alle revisioni sopra. Il controllo si può eseguire prima di sincronizzare
+le sorgenti Android o compilare.
 
 ## Aggiornamenti upstream
 
