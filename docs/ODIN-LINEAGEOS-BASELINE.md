@@ -76,6 +76,19 @@ presenti e mancanti per lista, convalidare gli hash dichiarati e
 tenere i binari fuori dal repository. La procedura di ripristino
 stock AYN rimane una verifica separata.
 
+Per misurare la presenza dei file Portal e comuni in un'OTA già
+estratta, usare le liste alle revisioni sopra:
+
+```sh
+python3 scripts/odin-vendor-coverage.py /percorso/dump portal-proprietary-files.txt common-proprietary-files.txt
+```
+
+La radice del dump deve contenere i percorsi per partizione, ad esempio
+`vendor/` e `system_ext/`. Il controllo usa il nome di destinazione
+dei file rinominati, riporta quelli mancanti ed esce con stato 1 se
+l'inventario è incompleto. La verifica degli hash e delle immagini
+firmware resta separata.
+
 ## Aggiornamenti upstream
 
 Usare `python3 scripts/odin-lineage-catalog.py` per ispezionare la release
