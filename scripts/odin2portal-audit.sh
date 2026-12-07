@@ -60,6 +60,29 @@ report_enum verified_boot ro.boot.verifiedbootstate green yellow orange red
 report_enum vbmeta_device_state ro.boot.vbmeta.device_state locked unlocked
 report_enum verity_mode ro.boot.veritymode enforcing eio disabled
 
+# Numeric aggregates only. Do not collect per-process statistics or swap paths.
+memory=$(awk '
+    $1 ~ /^(MemTotal|MemAvailable|SwapTotal|SwapFree):$/ &&
+    $2 ~ /^[0-9]+$/ && $3 == "kB" { values[$1] = $2 }
+    END {
+        printf "memory.total_kib=%s\n", ("MemTotal:" in values ? values["MemTotal:"] : "unknown")
+        printf "memory.available_kib=%s\n", ("MemAvailable:" in values ? values["MemAvailable:"] : "unknown")
+        printf "memory.swap_total_kib=%s\n", ("SwapTotal:" in values ? values["SwapTotal:"] : "unknown")
+        printf "memory.swap_free_kib=%s\n", ("SwapFree:" in values ? values["SwapFree:"] : "unknown")
+    }
+' /proc/meminfo) || memory=''
+printf '%s\n' "${memory:-memory.status=unavailable}"
+
+pressure=$(awk '
+    $1 == "some" || $1 == "full" {
+        for (i = 2; i <= NF; i++) {
+            if ($i ~ /^avg10=[0-9]+(\.[0-9]+)?$/)
+                printf "memory.pressure_%s_avg10_pct=%s\n", $1, substr($i, 7)
+        }
+    }
+' /proc/pressure/memory) || pressure=''
+printf '%s\n' "${pressure:-memory.pressure_status=unavailable}"
+
 # Check only fixed names. An inaccessible or absent entry remains unconfirmed.
 for partition in boot init_boot vendor_boot recovery dtbo vbmeta vbmeta_system super; do
     for suffix in '' _a _b; do
