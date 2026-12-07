@@ -1,6 +1,6 @@
 import unittest
 
-from odin_deck.profile_session import start_profile
+from odin_deck.profile_session import ProfileStack, start_profile
 
 
 class ProfileSessionTests(unittest.TestCase):
@@ -60,6 +60,38 @@ class ProfileSessionTests(unittest.TestCase):
     def test_invalid_prior_snapshot_is_rejected(self):
         with self.assertRaises(ValueError):
             start_profile({"hud": None}, {"hud": "compact"})
+
+
+    def test_nested_sessions_restore_in_reverse_order(self):
+        stack = ProfileStack({"hud": "hidden"})
+        first = stack.start({"hud": "compact"})
+        second = stack.start({"hud": "detailed"})
+        self.assertEqual(stack.preferences["hud"], "detailed")
+        self.assertEqual(stack.restore(second), {"hud": "compact"})
+        self.assertEqual(stack.restore(first), {"hud": "hidden"})
+
+    def test_out_of_order_or_repeated_restore_rejected(self):
+        stack = ProfileStack({"hud": "hidden"})
+        first = stack.start({"hud": "compact"})
+        second = stack.start({"hud": "detailed"})
+        with self.assertRaises(ValueError):
+            stack.restore(first)
+        self.assertEqual(stack.preferences, {"hud": "detailed"})
+        stack.restore(second)
+        stack.restore(first)
+        with self.assertRaises(ValueError):
+            stack.restore(first)
+
+    def test_foreign_session_and_external_dict_mutation_rejected(self):
+        stack = ProfileStack({"hud": "hidden"})
+        session = stack.start({"hud": "compact"})
+        foreign = ProfileStack({"hud": "hidden"}).start({"hud": "compact"})
+        with self.assertRaises(ValueError):
+            stack.restore(foreign)
+        copy = stack.preferences
+        copy["hud"] = "detailed"
+        self.assertEqual(stack.preferences, {"hud": "compact"})
+        self.assertEqual(stack.restore(session), {"hud": "hidden"})
 
 
 if __name__ == "__main__":
