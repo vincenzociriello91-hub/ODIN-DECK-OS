@@ -1,0 +1,35 @@
+name: Odin LineageOS catalog check
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/odin-lineage-catalog.py'
+      - '.github/workflows/odin-lineage-catalog.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: odin-lineage-catalog-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  catalog:
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/odin-lineage-catalog.py
+      - name: Check the November 30 candidate
+        run: |
+          status=0
+          python3 scripts/odin-lineage-catalog.py --date 2026-11-30 || status=$?
+          if [ "$status" -eq 2 ]; then
+            echo "November 30 is not listed in the current catalog."
+          else
+            exit "$status"
+          fi
