@@ -35,6 +35,8 @@ La prerelease 5.15.223 è legata al commit kernel `5646ff2f4a18` e la verifica c
 
 Il [componente Python](../odin_deck/profile_session.py) valida le preferenze dichiarative del launcher, applica una copia in memoria e conserva i valori precedenti delle sole chiavi cambiate. Il ripristino interviene solo se il valore corrente coincide con quello impostato dalla sessione e conserva le modifiche esterne distinguibili, comprese le rimozioni. È un prototipo senza I/O, dipendenze esterne o codice importato. Il chiamante deve serializzare le transizioni e consumare lo snapshot dopo la chiusura. Un'eventuale integrazione persistente richiede token di proprietà o revisioni per distinguere una riscrittura dello stesso valore e riprendere dopo crash o riavvio.
 
+Per sessioni sovrapposte usare `ProfileStack` con accesso serializzato e ripristino LIFO. `active_session` permette di recuperare la sessione più recente se il chiamante perde l'handle dopo l'applicazione. Le funzioni di snapshot a basso livello richiedono che il chiamante gestisca l'ordine.
+
 | Fase | Dipendenza e accettazione | Rollback |
 | --- | --- | --- |
 | 1. Sessione profilo | Test cloud su applicazione, ripristino, configurazioni non ammesse e modifiche concorrenti osservabili. Eseguire `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v`. | Rimuovere il componente. Nessun dato persistente o stato su dispositivo. |

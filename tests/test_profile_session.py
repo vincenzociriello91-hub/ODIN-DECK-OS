@@ -93,6 +93,26 @@ class ProfileSessionTests(unittest.TestCase):
         self.assertEqual(stack.preferences, {"hud": "compact"})
         self.assertEqual(stack.restore(session), {"hud": "hidden"})
 
+    def test_recovers_nested_session_when_start_result_is_lost(self):
+        stack = ProfileStack({"hud": "hidden"})
+        first = stack.start({"hud": "compact"})
+        stack.start({"hud": "detailed"})
+        active = stack.active_session
+        self.assertIsNotNone(active)
+        self.assertIsNot(active, first)
+        self.assertEqual(stack.restore(active), {"hud": "compact"})
+        self.assertIs(stack.active_session, first)
+        self.assertEqual(stack.restore(first), {"hud": "hidden"})
+        self.assertIsNone(stack.active_session)
+
+    def test_invalid_start_preserves_active_session_and_preferences(self):
+        stack = ProfileStack({"hud": "hidden"})
+        active = stack.start({"hud": "compact"})
+        with self.assertRaises(ValueError):
+            stack.start({"hud": "invalid"})
+        self.assertIs(stack.active_session, active)
+        self.assertEqual(stack.preferences, {"hud": "compact"})
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -58,29 +58,40 @@ def start_profile(
 class ProfileStack:
     """Serializes nested sessions: only the most recent session can close.
 
-    This is an in-memory prototype; external writers still require ownership
+    Callers must serialize access. External writers still require ownership
     tracking in the eventual Android implementation.
     """
 
     def __init__(self, initial: Mapping[str, str]):
-        self._current = dict(initial)
-        self._sessions: list[ProfileSession] = []
+        self._state: tuple[dict[str, str], tuple[ProfileSession, ...]] = (
+            dict(initial),
+            (),
+        )
 
     @property
     def preferences(self) -> dict[str, str]:
         """Return a copy so callers cannot mutate stack state accidentally."""
-        return dict(self._current)
+        current, _ = self._state
+        return dict(current)
+
+    @property
+    def active_session(self) -> ProfileSession | None:
+        """Recover the latest handle if a start was interrupted after commit."""
+        _, sessions = self._state
+        return sessions[-1] if sessions else None
 
     def start(self, profile: Mapping[str, str]) -> ProfileSession:
-        updated, session = start_profile(self._current, profile)
-        self._current = updated
-        self._sessions.append(session)
+        current, sessions = self._state
+        updated, session = start_profile(current, profile)
+        self._state = updated, (*sessions, session)
         return session
 
     def restore(self, session: ProfileSession) -> dict[str, str]:
         """Close a session once, in LIFO order; reject stale/foreign sessions."""
-        if not self._sessions or self._sessions[-1] is not session:
+        current, sessions = self._state
+        if not sessions or sessions[-1] is not session:
             raise ValueError("Profile sessions must be restored in LIFO order")
-        self._current = session.restore(self._current)
-        self._sessions.pop()
-        return self.preferences
+        restored = session.restore(current)
+        result = dict(restored)
+        self._state = restored, sessions[:-1]
+        return result
