@@ -126,11 +126,17 @@ assert_screen Giochi 1
 "${adb[@]}" shell input keyevent KEYCODE_DPAD_RIGHT
 assert_screen Cloud 1
 
-# Standalone APK with a framework Activity and no compiled code.
-cat > "$work/AndroidManifest.xml" <<'XML'
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="dev.odindeck.testgame">
-    <application android:label="Gioco di prova" android:appCategory="game" android:hasCode="false">
+# Standalone APKs with framework activities and no compiled code.
+build_tools="$sdk/build-tools/34.0.0"
+keytool -genkeypair -keystore "$work/fixture.p12" -storetype PKCS12 \
+    -storepass fixture-test -alias fixture -keyalg RSA -keysize 2048 \
+    -validity 2 -dname 'CN=Ephemeral Android Test Fixture' >/dev/null 2>&1
+
+install_fixture() {
+    local package=$1 label=$2 category=$3
+    cat > "$work/AndroidManifest.xml" <<XML
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="$package">
+    <application android:label="$label" android:appCategory="$category" android:hasCode="false">
         <activity android:name="android.app.Activity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -140,20 +146,30 @@ cat > "$work/AndroidManifest.xml" <<'XML'
     </application>
 </manifest>
 XML
-build_tools="$sdk/build-tools/34.0.0"
-"$build_tools/aapt2" link --manifest "$work/AndroidManifest.xml" \
-    --min-sdk-version 26 --target-sdk-version 34 \
-    -I "$sdk/platforms/android-35/android.jar" -o "$work/game-unsigned.apk"
-keytool -genkeypair -keystore "$work/fixture.p12" -storetype PKCS12 \
-    -storepass fixture-test -alias fixture -keyalg RSA -keysize 2048 \
-    -validity 2 -dname 'CN=Ephemeral Android Test Fixture' >/dev/null 2>&1
-"$build_tools/apksigner" sign --ks "$work/fixture.p12" --ks-pass pass:fixture-test \
-    --out "$work/game.apk" "$work/game-unsigned.apk"
-"${adb[@]}" install "$work/game.apk"
+    "$build_tools/aapt2" link --manifest "$work/AndroidManifest.xml" \
+        --min-sdk-version 26 --target-sdk-version 34 \
+        -I "$sdk/platforms/android-35/android.jar" -o "$work/fixture-unsigned.apk"
+    "$build_tools/apksigner" sign --ks "$work/fixture.p12" --ks-pass pass:fixture-test \
+        --out "$work/fixture.apk" "$work/fixture-unsigned.apk"
+    "${adb[@]}" install "$work/fixture.apk"
+}
+
+# Install out of order to distinguish alphabetic sorting from discovery order.
+install_fixture dev.odindeck.testgame 'Gioco di prova' game
+install_fixture dev.odindeck.testutility 'App normale' productivity
+install_fixture dev.odindeck.testalternate 'Altro gioco' game
 "${adb[@]}" shell input keyevent KEYCODE_DPAD_LEFT
 assert_screen Giochi 1
 "${adb[@]}" shell input keyevent KEYCODE_DPAD_DOWN
+assert_screen Giochi 1 'Altro gioco'
+"${adb[@]}" shell input keyevent KEYCODE_DPAD_DOWN
 assert_screen Giochi 1 'Gioco di prova'
+"${adb[@]}" shell input keyevent KEYCODE_DPAD_DOWN
+assert_screen Giochi 1 'Gioco di prova'
+if grep -Fq 'App normale' "$work/screen.xml"; then
+    echo 'Non-game fixture appeared in the catalog' >&2
+    exit 1
+fi
 "${adb[@]}" shell input keyevent KEYCODE_DPAD_CENTER
 capture_screen
 python3 - "$work/screen.xml" <<'PY'
@@ -166,5 +182,13 @@ print("Verified that the fixture game opens from the catalog")
 PY
 "${adb[@]}" shell input keyevent KEYCODE_BACK
 assert_screen Giochi 1 'Gioco di prova'
+# Removing the active game must return to the tab, with the remaining game usable.
+"${adb[@]}" shell input keyevent KEYCODE_DPAD_CENTER
+capture_screen
+grep -Fq 'package="dev.odindeck.testgame"' "$work/screen.xml"
+"${adb[@]}" uninstall dev.odindeck.testgame
+assert_screen Giochi 1
+"${adb[@]}" shell input keyevent KEYCODE_DPAD_DOWN
+assert_screen Giochi 1 'Altro gioco'
 "${adb[@]}" shell input keyevent KEYCODE_DPAD_UP
 assert_screen Giochi 1
