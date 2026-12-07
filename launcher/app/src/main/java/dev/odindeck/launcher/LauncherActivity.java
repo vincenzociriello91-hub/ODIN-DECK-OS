@@ -2,14 +2,18 @@ package dev.odindeck.launcher;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.ResolveInfo;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.Build;
 import android.util.TypedValue;
 import android.view.KeyEvent;
 import android.view.View;
@@ -38,6 +42,14 @@ public final class LauncherActivity extends Activity {
     private TextView body;
     private LinearLayout gameList;
     private String returnGame;
+    private final BroadcastReceiver packageChanges = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (current == Sections.GAMES) {
+                refreshGamesKeepingFocus();
+            }
+        }
+    };
 
     private record Game(ComponentName component, String label) {}
 
@@ -123,12 +135,42 @@ public final class LauncherActivity extends Activity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        var changes = new IntentFilter(Intent.ACTION_PACKAGE_ADDED);
+        changes.addAction(Intent.ACTION_PACKAGE_REMOVED);
+        changes.addAction(Intent.ACTION_PACKAGE_CHANGED);
+        changes.addDataScheme("package");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(packageChanges, changes, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(packageChanges, changes);
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        unregisterReceiver(packageChanges);
+        super.onStop();
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
-        if (current == Sections.GAMES && returnGame != null) {
-            String component = returnGame;
-            returnGame = null;
-            refreshGames();
+        if (current == Sections.GAMES) {
+            refreshGamesKeepingFocus();
+        }
+    }
+
+    private void refreshGamesKeepingFocus() {
+        View focus = getCurrentFocus();
+        String component = returnGame;
+        if (component == null && focus != null && focus.getTag() instanceof String game) {
+            component = game;
+        }
+        returnGame = null;
+        refreshGames();
+        if (component != null) {
             View button = gameList.findViewWithTag(component);
             if (button == null || !button.requestFocus()) {
                 tabs[Sections.GAMES.ordinal()].requestFocus();
