@@ -32,16 +32,18 @@ def fetch(url):
 def select_builds(catalog, date):
     result = []
     for row in catalog:
-        filename = row.get("filename", "")
-        match = re.fullmatch(
-            r"lineage-24\.0-(\d{8})-(?:nightly|weekly|monthly)-odin2portal-signed\.zip",
-            filename,
-        )
-        if not match:
-            continue
-        build_date = datetime.datetime.strptime(match[1], "%Y%m%d").date()
-        if date is None or build_date == date:
-            result.append((build_date, row))
+        for file in (row, *row.get("files", [])):
+            filename = file.get("filename", "")
+            match = re.fullmatch(
+                r"lineage-24\.0-(\d{8})-(?:nightly|weekly|monthly)-odin2portal-signed\.zip",
+                filename,
+            )
+            if not match:
+                continue
+            build_date = datetime.datetime.strptime(match[1], "%Y%m%d").date()
+            if date is None or build_date == date:
+                result.append((build_date, row, file))
+            break
     return sorted(result, key=lambda entry: entry[0], reverse=True)
 
 
@@ -71,12 +73,19 @@ def main():
         raise ValueError("Unexpected LineageOS catalog format")
     builds = select_builds(catalog, args.date)
     if not builds:
-        print("No matching signed build listed in the official catalog.")
+        print(f"No matching signed archive in {len(catalog)} official catalog entries.")
+        for record in catalog[:3]:
+            print("Catalog entry:", json.dumps({
+                "date": record.get("date"),
+                "version": record.get("version"),
+                "filename": record.get("filename"),
+                "files": [file.get("filename") for file in record.get("files", [])],
+            }, ensure_ascii=True)[:350])
         return 2
 
-    date, build = builds[0]
-    print(f"Official catalog: {date} {build['filename']}", flush=True)
-    checksum = build.get("sha256")
+    date, build, archive = builds[0]
+    print(f"Official catalog: {date} {archive['filename']}", flush=True)
+    checksum = archive.get("sha256") or build.get("sha256")
     if isinstance(checksum, str) and re.fullmatch("[a-fA-F0-9]{64}", checksum):
         print(f"Catalog SHA-256 metadata: {checksum}")
     else:
