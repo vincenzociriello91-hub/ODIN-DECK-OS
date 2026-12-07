@@ -33,7 +33,10 @@ def select_builds(catalog, date):
     result = []
     for row in catalog:
         filename = row.get("filename", "")
-        match = re.fullmatch(r"lineage-24\.0-(\d{8})-signed-odin2portal\.zip", filename)
+        match = re.fullmatch(
+            r"lineage-24\.0-(\d{8})-(?:nightly|weekly|monthly)-odin2portal-signed\.zip",
+            filename,
+        )
         if not match:
             continue
         build_date = datetime.datetime.strptime(match[1], "%Y%m%d").date()
@@ -73,7 +76,7 @@ def main():
 
     date, build = builds[0]
     print(f"Official catalog: {date} {build['filename']}", flush=True)
-    checksum = build.get("sha256") or build.get("id")
+    checksum = build.get("sha256")
     if isinstance(checksum, str) and re.fullmatch("[a-fA-F0-9]{64}", checksum):
         print(f"Catalog SHA-256 metadata: {checksum}")
     else:
