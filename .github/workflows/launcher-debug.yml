@@ -1,0 +1,60 @@
+name: Launcher debug build
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'launcher/**'
+      - '.github/workflows/launcher-debug.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: launcher-debug-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  launcher:
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Verify the runner toolchain
+        shell: bash
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          "$JAVA_HOME_17_X64/bin/java" -version
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+          test -x "$ANDROID_HOME/build-tools/34.0.0/aapt2"
+
+      - name: Test section navigation
+        shell: bash
+        run: |
+          classes=$(mktemp -d)
+          trap 'rm -rf "$classes"' EXIT
+          javac --release 17 -d "$classes" \
+            launcher/app/src/main/java/dev/odindeck/launcher/Sections.java \
+            launcher/tests/SectionsTest.java
+          java -cp "$classes" dev.odindeck.launcher.SectionsTest
+
+      - name: Build and verify the debug APK
+        shell: bash
+        run: |
+          gradle_dir=$(mktemp -d)
+          trap 'rm -rf "$gradle_dir"' EXIT
+          curl --fail --silent --show-error --location --retry 2 \
+            https://services.gradle.org/distributions/gradle-8.9-bin.zip \
+            -o "$gradle_dir/gradle.zip"
+          echo "d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab  $gradle_dir/gradle.zip" | sha256sum --check
+          unzip -q "$gradle_dir/gradle.zip" -d "$gradle_dir"
+          "$gradle_dir/gradle-8.9/bin/gradle" --no-daemon -p launcher :app:assembleDebug
+          apk=launcher/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$apk"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify "$apk"
+          sha256sum "$apk"
