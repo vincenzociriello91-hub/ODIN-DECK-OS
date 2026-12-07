@@ -85,9 +85,11 @@ python3 scripts/odin-vendor-coverage.py /percorso/dump portal-proprietary-files.
 
 La radice del dump deve contenere i percorsi per partizione, ad esempio
 `vendor/` e `system_ext/`. Il controllo usa il nome di destinazione
-dei file rinominati, riporta quelli mancanti ed esce con stato 1 se
-l'inventario è incompleto. La verifica degli hash e delle immagini
-firmware resta separata.
+dei file rinominati e verifica gli SHA-1 dichiarati nelle liste, usando
+l'hash dopo le correzioni quando presente. Riporta i file mancanti e le
+difformità con codice di uscita 1. I file senza hash sono verificati
+per presenza. La firma dell'OTA e le immagini firmware richiedono
+controlli separati. Lo script usa Python 3.11 o successivo.
 
 ## Aggiornamenti upstream
 
