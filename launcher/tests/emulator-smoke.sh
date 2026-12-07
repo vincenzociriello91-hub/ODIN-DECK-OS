@@ -56,11 +56,11 @@ capture_screen() {
 
 assert_screen() {
     capture_screen
-    python3 - "$work/screen.xml" "$1" "${2:-}" <<'PY'
+    python3 - "$work/screen.xml" "$1" "${2:-}" "${3:-$1}" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
 
-path, expected, rotation = sys.argv[1:]
+path, expected, rotation, expected_focus = sys.argv[1:]
 screen = ET.parse(path)
 if rotation and screen.getroot().get("rotation") != rotation:
     raise SystemExit(f"Expected screen rotation {rotation}")
@@ -73,9 +73,9 @@ focused = [
     if node.get("class") == "android.widget.Button" and node.get("focused") == "true"
 ]
 headings = [node.get("text") for node in nodes if node.get("class") == "android.widget.TextView"]
-if focused != [expected] or expected not in headings:
-    raise SystemExit(f"Expected focus and heading {expected!r}; got focus {focused!r}, text {headings!r}")
-print(f"Verified Android focus and heading: {expected}")
+if focused != [expected_focus] or expected not in headings:
+    raise SystemExit(f"Expected focus {expected_focus!r} and heading {expected!r}; got {focused!r}, {headings!r}")
+print(f"Verified Android focus {expected_focus} and heading {expected}")
 PY
 }
 
@@ -119,3 +119,43 @@ assert_screen Giochi
 assert_screen Giochi 1
 "${adb[@]}" shell input keyevent KEYCODE_DPAD_RIGHT
 assert_screen Cloud 1
+
+# Standalone APK with a framework Activity and no compiled code.
+cat > "$work/AndroidManifest.xml" <<'XML'
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="dev.odindeck.testgame">
+    <application android:label="Gioco di prova" android:appCategory="game" android:hasCode="false">
+        <activity android:name="android.app.Activity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
+XML
+build_tools="$sdk/build-tools/34.0.0"
+"$build_tools/aapt2" link --manifest "$work/AndroidManifest.xml" \
+    --min-sdk-version 26 --target-sdk-version 34 \
+    -I "$sdk/platforms/android-35/android.jar" -o "$work/game-unsigned.apk"
+"$build_tools/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android \
+    --out "$work/game.apk" "$work/game-unsigned.apk"
+"${adb[@]}" install "$work/game.apk"
+"${adb[@]}" shell input keyevent KEYCODE_DPAD_LEFT
+assert_screen Giochi 1
+"${adb[@]}" shell input keyevent KEYCODE_DPAD_DOWN
+assert_screen Giochi 1 'Gioco di prova'
+"${adb[@]}" shell input keyevent KEYCODE_DPAD_CENTER
+capture_screen
+python3 - "$work/screen.xml" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+
+assert any(node.get("package") == "dev.odindeck.testgame"
+           for node in ET.parse(sys.argv[1]).iter("node")), "Fixture game did not open"
+print("Verified that the fixture game opens from the catalog")
+PY
+"${adb[@]}" shell input keyevent KEYCODE_BACK
+assert_screen Giochi 1 'Gioco di prova'
+"${adb[@]}" shell input keyevent KEYCODE_DPAD_UP
+assert_screen Giochi 1

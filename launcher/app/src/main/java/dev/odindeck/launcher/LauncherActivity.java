@@ -1,19 +1,31 @@
 package dev.odindeck.launcher;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.ResolveInfo;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.KeyEvent;
+import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.text.Collator;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+
 public final class LauncherActivity extends Activity {
     private static final String SECTION_KEY = "section";
+    private static final String GAME_KEY = "focused_game";
     private static final int BACKGROUND = Color.rgb(19, 24, 27);
     private static final int SURFACE = Color.rgb(32, 40, 45);
     private static final int ACCENT = Color.rgb(253, 185, 112);
@@ -24,12 +36,17 @@ public final class LauncherActivity extends Activity {
     private Sections current = Sections.HOME;
     private TextView heading;
     private TextView body;
+    private LinearLayout gameList;
+    private String returnGame;
+
+    private record Game(ComponentName component, String label) {}
 
     @Override
     public void onCreate(Bundle savedState) {
         super.onCreate(savedState);
         if (savedState != null) {
             current = Sections.fromName(savedState.getString(SECTION_KEY));
+            returnGame = savedState.getString(GAME_KEY);
         }
 
         ScrollView scroll = new ScrollView(this);
@@ -86,6 +103,9 @@ public final class LauncherActivity extends Activity {
         body = text(message(current), 16, MUTED);
         body.setPadding(0, dp(8), 0, 0);
         panel.addView(body);
+        gameList = new LinearLayout(this);
+        gameList.setOrientation(LinearLayout.VERTICAL);
+        panel.addView(gameList, new LinearLayout.LayoutParams(-1, -2));
 
         Sections initial = current;
         setContentView(scroll);
@@ -96,12 +116,37 @@ public final class LauncherActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         outState.putString(SECTION_KEY, current.name());
+        View focus = getCurrentFocus();
+        outState.putString(GAME_KEY, focus != null && focus.getTag() instanceof String game
+                ? game : returnGame);
         super.onSaveInstanceState(outState);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (current == Sections.GAMES && returnGame != null) {
+            String component = returnGame;
+            returnGame = null;
+            refreshGames();
+            View button = gameList.findViewWithTag(component);
+            if (button == null || !button.requestFocus()) {
+                tabs[Sections.GAMES.ordinal()].requestFocus();
+            }
+        }
     }
 
     private boolean moveFocus(Sections from, int keyCode, KeyEvent event) {
         Sections destination;
         switch (keyCode) {
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+                if (from != Sections.GAMES || gameList.getChildCount() == 0) {
+                    return false;
+                }
+                if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                    gameList.getChildAt(0).requestFocus();
+                }
+                return true;
             case KeyEvent.KEYCODE_DPAD_LEFT:
                 destination = from.left();
                 break;
@@ -121,8 +166,72 @@ public final class LauncherActivity extends Activity {
         current = section;
         heading.setText(title(section));
         body.setText(message(section));
+        if (section == Sections.GAMES) {
+            refreshGames();
+        } else {
+            gameList.setVisibility(View.GONE);
+        }
         for (Sections candidate : Sections.values()) {
             style(tabs[candidate.ordinal()], candidate == section);
+        }
+    }
+
+    private void refreshGames() {
+        var byComponent = new LinkedHashMap<ComponentName, Game>();
+        Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        for (ResolveInfo entry : getPackageManager().queryIntentActivities(launcher, 0)) {
+            var activity = entry.activityInfo;
+            if (activity == null || !activity.exported || activity.packageName.equals(getPackageName())) {
+                continue;
+            }
+            var app = activity.applicationInfo;
+            if (app.category != ApplicationInfo.CATEGORY_GAME
+                    && (app.flags & ApplicationInfo.FLAG_IS_GAME) == 0) {
+                continue;
+            }
+            var component = new ComponentName(activity.packageName, activity.name);
+            CharSequence label = entry.loadLabel(getPackageManager());
+            byComponent.putIfAbsent(component, new Game(component,
+                    label == null || label.length() == 0 ? activity.packageName : label.toString()));
+        }
+        var games = new ArrayList<>(byComponent.values());
+        games.sort(Comparator.comparing(Game::label, Collator.getInstance())
+                .thenComparing(game -> game.component().flattenToString()));
+        gameList.removeAllViews();
+        gameList.setVisibility(View.VISIBLE);
+        body.setText(games.isEmpty() ? R.string.games_body : R.string.games_hint);
+        for (Game game : games) {
+            var button = new Button(this);
+            button.setText(game.label());
+            button.setAllCaps(false);
+            button.setFocusableInTouchMode(true);
+            button.setTag(game.component().flattenToString());
+            button.setOnFocusChangeListener((view, focus) -> style(button, focus));
+            button.setOnClickListener(view -> launchGame(game));
+            if (gameList.getChildCount() == 0) {
+                button.setOnKeyListener((view, key, event) -> {
+                    if (key != KeyEvent.KEYCODE_DPAD_UP) {
+                        return false;
+                    }
+                    if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                        tabs[Sections.GAMES.ordinal()].requestFocus();
+                    }
+                    return true;
+                });
+            }
+            style(button, false);
+            gameList.addView(button, new LinearLayout.LayoutParams(-1, -2));
+        }
+    }
+
+    private void launchGame(Game game) {
+        try {
+            startActivity(Intent.makeMainActivity(game.component()));
+            returnGame = game.component().flattenToString();
+        } catch (ActivityNotFoundException | SecurityException error) {
+            tabs[Sections.GAMES.ordinal()].requestFocus();
+            refreshGames();
+            body.setText(R.string.game_unavailable);
         }
     }
 
