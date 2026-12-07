@@ -18,7 +18,7 @@ jobs:
   launcher:
     if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -58,3 +58,7 @@ jobs:
           test -s "$apk"
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify "$apk"
           sha256sum "$apk"
+
+      - name: Smoke test D-pad on Android 35
+        shell: bash
+        run: bash launcher/tests/emulator-smoke.sh launcher/app/build/outputs/apk/debug/app-debug.apk

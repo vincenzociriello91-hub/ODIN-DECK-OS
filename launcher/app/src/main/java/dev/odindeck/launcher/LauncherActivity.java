@@ -58,7 +58,7 @@ public final class LauncherActivity extends Activity {
             tab.setMinHeight(dp(52));
             tab.setMinimumWidth(0);
             tab.setPadding(dp(3), dp(6), dp(3), dp(6));
-            tab.setFocusable(true);
+            tab.setFocusableInTouchMode(true);
             tab.setOnFocusChangeListener((view, focused) -> {
                 if (focused) {
                     show(section);
@@ -87,9 +87,10 @@ public final class LauncherActivity extends Activity {
         body.setPadding(0, dp(8), 0, 0);
         panel.addView(body);
 
+        Sections initial = current;
         setContentView(scroll);
-        show(current);
-        tabs[current.ordinal()].requestFocus();
+        show(initial);
+        tabs[initial.ordinal()].requestFocus();
     }
 
     @Override
