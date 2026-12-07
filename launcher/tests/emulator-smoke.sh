@@ -73,9 +73,15 @@ focused = [
     if node.get("class") == "android.widget.Button" and node.get("focused") == "true"
 ]
 headings = [node.get("text") for node in nodes if node.get("class") == "android.widget.TextView"]
-if focused != [expected_focus] or expected not in headings:
+# Restoring focus may scroll the section title above the viewport.
+section_visible = expected in headings or (
+    expected == "Giochi"
+    and expected_focus != expected
+    and "Premi giù per scegliere un gioco installato." in headings
+)
+if focused != [expected_focus] or not section_visible:
     raise SystemExit(f"Expected focus {expected_focus!r} and heading {expected!r}; got {focused!r}, {headings!r}")
-print(f"Verified Android focus {expected_focus} and heading {expected}")
+print(f"Verified Android focus {expected_focus} and section {expected}")
 PY
 }
 
