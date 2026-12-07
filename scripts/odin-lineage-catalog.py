@@ -10,6 +10,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 
 CATALOG = "https://download.lineageos.org/api/v2/devices/odin2portal/builds"
+RECOVERY_FILES = ("boot.img", "dtbo.img", "recovery.img", "vbmeta.img", "vendor_boot.img")
 PROJECTS = (
     "android_device_ayn_odin2portal",
     "android_device_ayn_qcs8550-common",
@@ -90,7 +91,18 @@ def main():
         print(f"Catalog SHA-256 metadata: {checksum}")
     else:
         print("No SHA-256 metadata found in the selected catalog record.")
-    url, revisions = inspect_manifest(build.get("files", []))
+    files = build.get("files", [])
+    for filename in RECOVERY_FILES:
+        image = next((entry for entry in files if entry.get("filename") == filename), None)
+        if image is None:
+            print(f"Recovery image {filename}: not listed")
+            continue
+        image_checksum = image.get("sha256")
+        if isinstance(image_checksum, str) and re.fullmatch("[a-fA-F0-9]{64}", image_checksum):
+            print(f"Recovery image {filename}: catalog SHA-256 {image_checksum}")
+        else:
+            print(f"Recovery image {filename}: listed without SHA-256")
+    url, revisions = inspect_manifest(files)
     if url:
         print(f"Manifest URL: {url}")
     if not revisions:
