@@ -138,7 +138,10 @@ build_tools="$sdk/build-tools/34.0.0"
 "$build_tools/aapt2" link --manifest "$work/AndroidManifest.xml" \
     --min-sdk-version 26 --target-sdk-version 34 \
     -I "$sdk/platforms/android-35/android.jar" -o "$work/game-unsigned.apk"
-"$build_tools/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android \
+keytool -genkeypair -keystore "$work/fixture.p12" -storetype PKCS12 \
+    -storepass fixture-test -alias fixture -keyalg RSA -keysize 2048 \
+    -validity 2 -dname 'CN=Ephemeral Android Test Fixture' >/dev/null 2>&1
+"$build_tools/apksigner" sign --ks "$work/fixture.p12" --ks-pass pass:fixture-test \
     --out "$work/game.apk" "$work/game-unsigned.apk"
 "${adb[@]}" install "$work/game.apk"
 "${adb[@]}" shell input keyevent KEYCODE_DPAD_LEFT
