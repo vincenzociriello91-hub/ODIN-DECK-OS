@@ -2,6 +2,8 @@
 
 Ricerca del 7 dicembre 2026 per la [Issue #13](https://github.com/vincenzociriello91-hub/ODIN-DECK-OS/issues/13), a complemento dell'[audit della PR #14](https://github.com/vincenzociriello91-hub/ODIN-DECK-OS/pull/14). Ho cercato su GitHub per `odin2portal`, `Odin 2 Portal Android`, `Android handheld gaming launcher` e `SM8550 gaming ROM`. Ho controllato i commit predefiniti, i file indicati sotto, i metadati release e le licenze disponibili. Le release provano la pubblicazione, mentre supporto hardware e risultati dei test dichiarati dai progetti restano da riprodurre. Nessun APK o ROM installato, nessun codice importato.
 
+Per piattaforma Android, kernel, vendor, firma, OTA, recovery e test di sistema, vedere l'[audit dell'intera ROM](ODIN-FULL-ROM-SOURCE-AUDIT.md).
+
 ## Candidati e decisioni
 
 | Progetto e revisione | Stato osservato | Riuso proposto |
