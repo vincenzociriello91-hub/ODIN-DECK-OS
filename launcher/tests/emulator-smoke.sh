@@ -151,7 +151,7 @@ XML
         -I "$sdk/platforms/android-35/android.jar" -o "$work/fixture-unsigned.apk"
     "$build_tools/apksigner" sign --ks "$work/fixture.p12" --ks-pass pass:fixture-test \
         --out "$work/fixture.apk" "$work/fixture-unsigned.apk"
-    "${adb[@]}" install "$work/fixture.apk"
+    "${adb[@]}" install --no-incremental "$work/fixture.apk"
 }
 
 # Install out of order to distinguish alphabetic sorting from discovery order.
@@ -187,6 +187,10 @@ assert_screen Giochi 1 'Gioco di prova'
 capture_screen
 grep -Fq 'package="dev.odindeck.testgame"' "$work/screen.xml"
 "${adb[@]}" uninstall dev.odindeck.testgame
+if "${adb[@]}" shell pm path dev.odindeck.testgame | grep -q '^package:'; then
+    echo 'Fixture package is still installed after uninstall' >&2
+    exit 1
+fi
 assert_screen Giochi 1
 "${adb[@]}" shell input keyevent KEYCODE_DPAD_DOWN
 assert_screen Giochi 1 'Altro gioco'

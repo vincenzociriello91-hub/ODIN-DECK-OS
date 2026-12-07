@@ -42,6 +42,11 @@ public final class LauncherActivity extends Activity {
     private TextView body;
     private LinearLayout gameList;
     private String returnGame;
+    private final Runnable recheckGames = () -> {
+        if (hasWindowFocus() && current == Sections.GAMES) {
+            refreshGamesKeepingFocus();
+        }
+    };
     private final BroadcastReceiver packageChanges = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -150,6 +155,7 @@ public final class LauncherActivity extends Activity {
 
     @Override
     protected void onStop() {
+        gameList.removeCallbacks(recheckGames);
         unregisterReceiver(packageChanges);
         super.onStop();
     }
@@ -159,6 +165,19 @@ public final class LauncherActivity extends Activity {
         super.onResume();
         if (current == Sections.GAMES) {
             refreshGamesKeepingFocus();
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (gameList == null) {
+            return;
+        }
+        gameList.removeCallbacks(recheckGames);
+        if (hasFocus && current == Sections.GAMES) {
+            // Uninstall can uncover this window before the package list is updated.
+            gameList.postDelayed(recheckGames, 750);
         }
     }
 
