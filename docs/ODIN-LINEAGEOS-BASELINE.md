@@ -48,6 +48,34 @@ la provenienza dei file vendor e la verifica dell'estrazione con le liste
 alle revisioni sopra. Il controllo si può eseguire prima di sincronizzare
 le sorgenti Android o compilare.
 
+### Provenienza dei file proprietari
+
+Le liste fissate dal manifest dichiarano queste origini, con eventuali
+eccezioni annotate nelle singole voci.
+
+| Lista upstream | Release dichiarata | Voci |
+| --- | --- | --- |
+| [Odin 2 Portal](https://github.com/LineageOS/android_device_ayn_odin2portal/blob/52bc3d2fb89c0cac6c5b6aff1e2c858f1a47f461/proprietary-files.txt) | `Odin2P.20260319.182423` | 66 in `vendor` |
+| [AYN QCS8550 comune](https://github.com/LineageOS/android_device_ayn_qcs8550-common/blob/9223cd806601dba561e34294c4828bc7fc5e59da/proprietary-files.txt) | `Thor.20260112.215904` | 739 in `vendor`, 33 in `system_ext`, 2 in `system` |
+| [Firmware Odin 2 Portal](https://github.com/LineageOS/android_device_ayn_odin2portal/blob/52bc3d2fb89c0cac6c5b6aff1e2c858f1a47f461/proprietary-firmware.txt) | Come da lista Portal | 21 immagini A/B |
+
+L'[estrattore Portal](https://github.com/LineageOS/android_device_ayn_odin2portal/blob/52bc3d2fb89c0cac6c5b6aff1e2c858f1a47f461/extract-files.py)
+carica anche il modulo comune, applica una correzione al profilo del
+display e usa un'estensione AYN per generare la lista MCU. La release
+Thor è una fonte dichiarata di file per il tree comune. Le immagini
+firmware da usare come riferimento per la Portal sono quelle della
+lista Portal.
+
+L'OTA LineageOS firmata è una candidata per verificare la disponibilità
+dei file già integrati. Il supporto di `payload.bin` in
+[extract-utils](https://github.com/LineageOS/android_tools_extract-utils/blob/lineage-24.0/extract_utils/extract.py)
+conferma il formato d'ingresso. La copertura delle tre liste e la
+compatibilità dei file già elaborati con le correzioni dell'estrattore
+richiedono una prova sul pacchetto. La prova deve contare le voci
+presenti e mancanti per lista, convalidare gli hash dichiarati e
+tenere i binari fuori dal repository. La procedura di ripristino
+stock AYN rimane una verifica separata.
+
 ## Aggiornamenti upstream
 
 Usare `python3 scripts/odin-lineage-catalog.py` per ispezionare la release
