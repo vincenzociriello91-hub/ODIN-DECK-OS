@@ -2,10 +2,13 @@
 param(
     [string]$Package,
     [string]$ExpectedSha256,
+    [switch]$DevelopmentBaseline,
     [switch]$NonInteractive
 )
 
 $ErrorActionPreference = 'Stop'
+$baselineName = 'lineage-24.0-20261207-nightly-odin2portal-signed.zip'
+$baselineSha256 = '014ec2168d0d31f6f925d85cebce7cd4c5edcc904398b2593ab1b551e8bd382c'
 
 function Read-DeviceProperty([string]$Name) {
     $value = @(& $adb.Source -d shell getprop $Name 2>$null)
@@ -38,6 +41,18 @@ try {
         Write-Output 'Android dichiara la versione 13. Provenienza stock e firmware ancora da verificare.'
     } else {
         Write-Output 'Android stock 13 non confermato. Nessuna operazione di installazione consentita.'
+    }
+
+    if ($DevelopmentBaseline) {
+        if ($ExpectedSha256) {
+            throw 'Non sovrascrivere lo SHA-256 della baseline di sviluppo.'
+        }
+        if (!$Package) {
+            $Package = Join-Path $PSScriptRoot $baselineName
+        } elseif ([IO.Path]::GetFileName($Package) -cne $baselineName) {
+            throw "La baseline di sviluppo richiede il pacchetto $baselineName."
+        }
+        $ExpectedSha256 = $baselineSha256
     }
 
     if (!$Package -and !$ExpectedSha256) {

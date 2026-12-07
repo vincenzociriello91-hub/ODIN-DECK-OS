@@ -25,6 +25,16 @@ non legge seriali o identificativi personali, non riavvia Android e non invoca
 Fastboot. Il modello e la versione Android sono proprietà dichiarate dal
 sistema. Un hash corrispondente non autentica il pacchetto.
 
+## Controllo della baseline del 7 dicembre 2026
+
+Per verificare la baseline associata alla [PR #21](https://github.com/vincenzociriello91-hub/ODIN-DECK-OS/pull/21),
+mettere il file `lineage-24.0-20261207-nightly-odin2portal-signed.zip`
+accanto allo script e avviarlo con `-DevelopmentBaseline`. È possibile indicare
+un percorso alternativo con `-Package`, mantenendo il nome esatto.
+In questa modalità lo SHA-256 viene dal catalogo ufficiale già verificato e il
+chiamante non può sostituirlo. Il controllo si ferma se manca il file
+o se nome o contenuto non coincidono con la baseline.
+
 ## Requisiti prima di abilitare l'installazione
 
 - Selezionare una build specifica per `odin2portal`, con manifest risolto,

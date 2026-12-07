@@ -42,11 +42,16 @@ exit /b 99
     Assert-Preflight 0 'SHA-256 corrispondente' @('-Package', $package, '-ExpectedSha256', $digest)
     Assert-Preflight 1 'diverso da quello atteso' @('-Package', $package, '-ExpectedSha256', ('0' * 64))
     Assert-Preflight 1 '64 cifre esadecimali' @('-Package', $package)
+    Assert-Preflight 1 'Non sovrascrivere' @('-DevelopmentBaseline', '-ExpectedSha256', $digest)
+    Assert-Preflight 1 'richiede il pacchetto' @('-DevelopmentBaseline', '-Package', $package)
+    $wrongBaseline = Join-Path $directory 'lineage-24.0-20261207-nightly-odin2portal-signed.zip'
+    Copy-Item -LiteralPath $package -Destination $wrongBaseline
+    Assert-Preflight 1 'diverso da quello atteso' @('-DevelopmentBaseline', '-Package', $wrongBaseline)
     $env:ODIN_TEST_MODEL = 'Odin2'
     Assert-Preflight 1 'non e stato riconosciuto'
     $env:ODIN_TEST_TRANSPORT = 'broken'
     Assert-Preflight 1 'autorizza il debug ADB'
-    Write-Output '6 Windows preflight tests passed.'
+    Write-Output '9 Windows preflight tests passed.'
 } finally {
     $env:PATH = $originalPath
     Remove-Item Env:ODIN_TEST_MODEL, Env:ODIN_TEST_TRANSPORT -ErrorAction SilentlyContinue
