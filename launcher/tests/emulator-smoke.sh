@@ -202,9 +202,24 @@ assert_screen Giochi 1 'Altro gioco'
 "${adb[@]}" shell input keyevent KEYCODE_DPAD_UP
 assert_screen Giochi 1
 
+wait_for_fixture_in_catalog() {
+    local attempt
+    for attempt in 1 2 3; do
+        capture_screen || return
+        if grep -Fq 'text="Gioco di prova"' "$work/screen.xml"; then
+            return
+        fi
+    done
+    echo 'Reinstalled fixture did not appear in the catalog' >&2
+    return 1
+}
+
 # Pin the second game and confirm it moves first while keeping controller focus.
 install_fixture dev.odindeck.testgame 'Gioco di prova' game
-"${adb[@]}" shell input keyevent KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN
+wait_for_fixture_in_catalog
+"${adb[@]}" shell input keyevent KEYCODE_DPAD_DOWN
+assert_screen Giochi 1 'Altro gioco'
+"${adb[@]}" shell input keyevent KEYCODE_DPAD_DOWN
 assert_screen Giochi 1 'Gioco di prova'
 "${adb[@]}" shell input keyevent KEYCODE_BUTTON_Y
 assert_screen Giochi 1 '★ Gioco di prova'
@@ -213,11 +228,14 @@ assert_screen Giochi 1
 "${adb[@]}" shell am force-stop dev.odindeck.launcher
 "${adb[@]}" shell am start -W -n dev.odindeck.launcher/.LauncherActivity
 assert_screen Home 1
-"${adb[@]}" shell input keyevent KEYCODE_DPAD_RIGHT KEYCODE_DPAD_DOWN
+"${adb[@]}" shell input keyevent KEYCODE_DPAD_RIGHT
+assert_screen Giochi 1
+"${adb[@]}" shell input keyevent KEYCODE_DPAD_DOWN
 assert_screen Giochi 1 '★ Gioco di prova'
 "${adb[@]}" uninstall dev.odindeck.testgame
 wait_for_games_tab
 install_fixture dev.odindeck.testgame 'Gioco di prova' game
+wait_for_fixture_in_catalog
 "${adb[@]}" shell input keyevent KEYCODE_DPAD_DOWN
 assert_screen Giochi 1 'Altro gioco'
 "${adb[@]}" shell input keyevent KEYCODE_DPAD_DOWN
