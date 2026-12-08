@@ -25,7 +25,9 @@ Issue titles and links remain valid.
    timestamp, status, commit, test outcomes, skipped checks, risks, blockers
    and rollback. Link the report from the coordination thread when needed.
 5. Check the queue for independent authorized work after reporting.
-   Continue within the active session and available resources.
+   Continue within the active session and available resources. Do not repeat
+   completed tasks, create filler Issues, or keep polling when no authorized
+   work is available.
 
 ## Approval and automation
 
