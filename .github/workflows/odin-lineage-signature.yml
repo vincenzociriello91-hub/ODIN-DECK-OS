@@ -1,0 +1,39 @@
+name: Verify the Odin LineageOS baseline
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/odin-lineage-signature.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: odin-lineage-signature-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Verify the December 7 official OTA without installing it
+        shell: bash
+        run: |
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          cd "$work"
+          name=lineage-24.0-20261207-nightly-odin2portal-signed.zip
+          url="https://mirrorbits.lineageos.org/full/odin2portal/20261207/$name"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            --connect-timeout 15 --max-time 300 --max-filesize 3221225472 -o "$name" "$url"
+          echo "014ec2168d0d31f6f925d85cebce7cd4c5edcc904398b2593ab1b551e8bd382c  $name" | sha256sum --check
+          source=https://raw.githubusercontent.com/LineageOS/update_verifier/9ffcf56a0fe152467da2971f0e6b2b79a42f7890
+          for file in update_verifier.py lineageos_pubkey requirements.txt; do
+            curl --fail --silent --show-error --max-time 20 -o "$file" "$source/$file"
+          done
+          python3 -m venv verify-env
+          verify-env/bin/python -m pip install --disable-pip-version-check -r requirements.txt
+          verify-env/bin/python update_verifier.py lineageos_pubkey "$name"

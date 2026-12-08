@@ -1,0 +1,39 @@
+name: Verify Odin recovery image checksums
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/odin-recovery-checksums.yml'
+
+permissions: {}
+
+concurrency:
+  group: odin-recovery-checksums-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check official December 7 images without installing
+        shell: bash
+        run: |
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          cd "$work"
+          while read -r hash file; do
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+              --connect-timeout 15 --max-time 40 --max-filesize 268435456 \
+              -o "$file" "https://mirrorbits.lineageos.org/full/odin2portal/20261207/$file"
+            echo "$hash  $file" | sha256sum --check
+            rm "$file"
+          done <<'CHECKSUMS'
+          b591bd90e214376b5c69ebca89d2c4f878e24101f2edc07bc4637daaf9e72a52 boot.img
+          292bb0658028a7e24262e57a9908199541c846d6bf37756e97f666a3eff9f62c dtbo.img
+          b81df64b425b6a54bcb8c98fb68bd85cd84e7c5dc498c8acaad43cc338ddddbf recovery.img
+          5b636e780a05de1bad2329e797a0173dcac5f029b7bc3ce8ae7cf84ef25a700e vbmeta.img
+          f4f2fea5dd81669ff6c5cc64a23d751bfc06f8d009e24bf4a7f404d16b0635dc vendor_boot.img
+          CHECKSUMS
