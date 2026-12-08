@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ODIN DECK OS</string>
+    <string name="home">Home</string>
+    <string name="games">Giochi</string>
+    <string name="cloud">Cloud</string>
+    <string name="settings">Impostazioni</string>
+    <string name="home_body">Apri Giochi per vedere i giochi installati.</string>
+    <string name="games_body">Nessuna app avviabile è classificata come gioco da Android.</string>
+    <string name="games_hint">Premi giù per scegliere un gioco. Premi Y per fissarlo o rimuoverlo dai preferiti.</string>
+    <string name="game_unavailable">Il gioco selezionato non è più disponibile.</string>
+    <string name="cloud_body">Nessun servizio collegato. Questa versione non richiede un account.</string>
+    <string name="settings_body">Le impostazioni del launcher saranno disponibili in una versione successiva.</string>
+    <string name="favorite_game">★ %1$s</string>
+</resources>
